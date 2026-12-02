@@ -7,6 +7,8 @@ import {
   ListChecks,
   Lock,
   LockOpen,
+  Maximize2,
+  Minimize2,
   Pause,
   Play,
   Radio,
@@ -208,6 +210,23 @@ function LiveNow({ groupId, onGroups, onOpenTimeline, onSelectGroup }) {
     }
   })
   const [updatedAt, setUpdatedAt] = useState(null)
+  const [expanded, setExpanded] = useState(false)
+
+  // Jadval butun ekranga yoyilganda: Esc bilan chiqish, sahifa skrolini bloklash.
+  useEffect(() => {
+    if (!expanded) return undefined
+    const onKey = (event) => {
+      // Ochiq modal/drawer Esc'ni o'zi oladi.
+      if (event.key === 'Escape' && !event.target.closest?.('dialog')) setExpanded(false)
+    }
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', onKey)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [expanded])
 
   usePolling(() => {
     if (!paused) reload()
@@ -423,8 +442,23 @@ function LiveNow({ groupId, onGroups, onOpenTimeline, onSelectGroup }) {
       {issueError && <Alert tone="error">{issueError}</Alert>}
 
       <div className="flex flex-wrap items-start gap-6">
-        <Card className="flex min-w-0 flex-[3_1_640px] flex-col gap-3">
-          <h2 className="m-0 text-[17px] leading-6 font-semibold">Test ishlayotganlar</h2>
+        <Card
+          className={`flex min-w-0 flex-col gap-3 ${
+            expanded ? 'fixed inset-0 z-40 overflow-y-auto rounded-none border-0' : 'flex-[3_1_640px]'
+          }`}
+        >
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="m-0 text-[17px] leading-6 font-semibold">Test ishlayotganlar</h2>
+            <Button
+              variant="secondary"
+              size="xs"
+              icon={expanded ? Minimize2 : Maximize2}
+              aria-label={expanded ? 'Kichraytirish' : "Butun ekranga yoyish"}
+              title={expanded ? 'Kichraytirish (Esc)' : "Butun ekranga yoyish"}
+              aria-pressed={expanded}
+              onClick={() => setExpanded(!expanded)}
+            />
+          </div>
           <div className="flex flex-wrap gap-3">
             <FilterSearch label="F.I.Sh., login yoki guruh bo'yicha qidirish" value={search} onChange={(event) => setSearch(event.target.value)} />
             <FilterSelect aria-label="Filtr" className="flex-[1_1_200px]" value={filter} onChange={(event) => setFilter(event.target.value)}>
